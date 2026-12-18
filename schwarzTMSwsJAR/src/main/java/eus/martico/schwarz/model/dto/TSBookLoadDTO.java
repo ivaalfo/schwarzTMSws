@@ -14,7 +14,7 @@ public class TSBookLoadDTO {
 	private String deliveryNoteNumber;
 	private String supplierName;
 	private String targetCountry;
-	private String targetRdc;
+	private String targetRDC;
 	private String targetName;
 	private int amount;
 	private String loadUnitType;
@@ -45,11 +45,11 @@ public class TSBookLoadDTO {
 	public void setTargetCountry(String targetCountry) {
 		this.targetCountry = targetCountry;
 	}
-	public String getTargetRdc() {
-		return targetRdc;
+	public String getTargetRDC() {
+		return targetRDC;
 	}
-	public void setTargetRdc(String targetRdc) {
-		this.targetRdc = targetRdc;
+	public void setTargetRDC(String targetRdc) {
+		this.targetRDC = targetRdc;
 	}
 	public String getTargetName() {
 		return targetName;

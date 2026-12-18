@@ -9,29 +9,22 @@ package eus.martico.schwarz.model.dto;
  */
 public class SlotReqExternDTO {
 	
-	private String recipientRDC;
-    private String date;
-    private int freeSlots;
+    private String dateTime;
+    private Integer togId;
     
     
     //Getters y Setters...
-    public String getRecipientRDC() {
-		return recipientRDC;
+	public String getDateTime() {
+		return dateTime;
 	}
-	public void setRecipientRDC(String recipientRDC) {
-		this.recipientRDC = recipientRDC;
+	public void setDateTime(String dateTime) {
+		this.dateTime = dateTime;
 	}
-	public String getDate() {
-		return date;
+	public Integer getTogId() {
+		return togId;
 	}
-	public void setDate(String date) {
-		this.date = date;
+	public void setTogId(Integer togId) {
+		this.togId = togId;
 	}
-	public Integer getFreeSlots() {
-		return freeSlots;
-	}
-	public void setFreeSlots(Integer freeSlots) {
-		this.freeSlots = freeSlots;
-	}
-    
+	
 }

@@ -51,6 +51,7 @@ public class InternalSlotsDAOImp extends BaseGenDAO<SlotDTO> implements Internal
 			        "AND sufech = ? " + 
 			        "AND asasky = suasky";
     
+    
     @Override
     public List<SlotDTO> getTimeSlot(final String _rdc, final String _orderNum, final String _dateFrom, final String _dateTo) 
     		throws InternalSlotsDAOException {
@@ -114,9 +115,5 @@ public class InternalSlotsDAOImp extends BaseGenDAO<SlotDTO> implements Internal
             throw new InternalSlotsDAOException("Error en consulta TSReserve con Setter explícito", e.getMessage());
         }
     }
-    
-    
-    
-    
     
 }

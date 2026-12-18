@@ -16,21 +16,22 @@ import org.springframework.web.bind.annotation.RestController;
 
 import eus.martico.schwarz.config.tmsConstantes;
 import eus.martico.schwarz.config.ws.tmsWsConfig;
-import eus.martico.schwarz.model.dto.SlotReserExternDTO;
 import eus.martico.schwarz.model.dto.TSBookDTO;
 import eus.martico.schwarz.model.dto.TSBookResponseDTO;
 import eus.martico.schwarz.model.dto.TSRequestDTO;
 import eus.martico.schwarz.model.dto.TSRequestResponseDTO;
 import eus.martico.schwarz.model.dto.TSReserveDTO;
 import eus.martico.schwarz.model.dto.TSReserveExternalResponseDTO;
-import eus.martico.schwarz.model.dto.TSReserveResponseDTO;
 import eus.martico.schwarz.model.dto.anulation.TSDeleteDTO;
 import eus.martico.schwarz.model.dto.anulation.TSDeleteResponseDTO;
 import eus.martico.schwarz.model.tms.SchwarzProcesoException;
 import eus.martico.schwarz.seguridad.timezone.DateTimeValidator;
 import eus.martico.schwarz.services.slots.anulation.CancelSlotIService;
 import eus.martico.schwarz.services.slots.external.ExternalSlotsIService;
+import eus.martico.schwarz.services.slots.external.ExternalSlotsServiceException;
+import eus.martico.schwarz.services.slots.external.SlotNoDisponibleException;
 import eus.martico.schwarz.services.slots.internal.InternalSlotsIService;
+import eus.martico.schwarz.utils.ValidacionPreviaUtils;
 
 
 /**
@@ -62,6 +63,8 @@ public class SchwarzControllerV1 {
 	@PostMapping("/tsRequest")
 	public ResponseEntity<Object> requestTimeSlots(@RequestBody TSRequestDTO requestData) {
 		try {
+			String numOrden = requestData.getOrderNumber();
+			
 			//1.Validamos que el método invocado sea el correcto
 			if (!"TSRequest".equalsIgnoreCase(requestData.getMethod())) {
 				logger.info("TSRequest: orderNumber: {}. Method mismatch. Expected 'TSRequest'", requestData.getOrderNumber());
@@ -81,8 +84,17 @@ public class SchwarzControllerV1 {
 	            errorBadRdc.put("Message", "Invalid or missing recipientRDC");	//Allowed values: 1000, 1200, 3000, 4000, 6000
 	            return new ResponseEntity<>(errorBadRdc, HttpStatus.BAD_REQUEST);
 	        }
-	        
-			String numOrden = requestData.getOrderNumber();
+	        //2B.Validamos pertenencia del pedido al almacén y que no tenga reserva previa
+	        ValidacionPreviaUtils validacion = validarPedidoYRecuperarOcorky("TSRequest", numOrden, codigoAlmacen);
+	        if (validacion.hasError()) {
+	            return validacion.errorResponse;
+	        }
+	        //2C.Validamos que queden destinos disponibles en LDDESE para ese pedido/almacén
+	        if (!externalSlotService.existenDestinosDisponibles(codigoAlmacen, numOrden)) {
+	            logger.info("TSRequest: orderNumber: {}. No quedan destinos para ese pedido/almacén (RDC: {})", numOrden, codigoAlmacen);
+	            return construirError30("No remaining destinations for this order/warehouse");
+	        }
+	        			
 			String deliveryDateFrom = requestData.getRequestedDeliveryDateFrom();
 			String deliveryDateTo = requestData.getRequestedDeliveryDateTo();
 			
@@ -107,13 +119,13 @@ public class SchwarzControllerV1 {
 			
 			List<?> slotsLibres = null;
 			//TODO METER LA CONDICION REAL DE INTERNO/EXTERNO
-			if("INTER".equals(requestData.getRecipientCountry())){
-				//Si el pedido es INTERNO se devuelve una unica fecha posible que previamente se ha reservado de forma interna.
-				slotsLibres = internalSlotService.buscarSlotsPorFiltro(codigoAlmacen, numOrden, deliveryDateFrom, deliveryDateTo);
-			} else {
-				//Si el pedido es EXTERNO se devuelve la lista de fechas y nº de huecos disponibles de cada almacen
-				slotsLibres = externalSlotService.buscarTodosSlotsLibres(deliveryDateFrom, deliveryDateTo);
-			}
+//			if("INTER".equals(requestData.getRecipientCountry())){
+//				//Si el pedido es INTERNO se devuelve una unica fecha posible que previamente se ha reservado de forma interna.
+//				slotsLibres = internalSlotService.buscarSlotsPorFiltro(codigoAlmacen, numOrden, deliveryDateFrom, deliveryDateTo);
+//			} else {
+				//Si el pedido es EXTERNO se devuelve la lista de fechas y huecos disponibles del almacen
+				slotsLibres = externalSlotService.buscarTodosSlotsLibres(codigoAlmacen, deliveryDateFrom, deliveryDateTo);
+//			}
 			
 			//5.Si no encuentra nada, disparamos el JSON de error controlado
 			if (slotsLibres == null || slotsLibres.isEmpty()) {
@@ -128,6 +140,7 @@ public class SchwarzControllerV1 {
 			TSRequestResponseDTO response = new TSRequestResponseDTO();
 			response.setOrderNumber(numOrden);
 			response.setRecipientCountry(requestData.getRecipientCountry());
+			response.setRecipientRDC(codigoAlmacen);
 			response.setAvailableSlots(slotsLibres);
 
 			return new ResponseEntity<>(response, HttpStatus.OK);
@@ -146,6 +159,8 @@ public class SchwarzControllerV1 {
 	@PostMapping("/tsReserve")
 	public ResponseEntity<Object> reserveTimeSlots(@RequestBody TSReserveDTO requestData) {
 		try {
+			String numOrden = requestData.getOrderNumber();
+			
 			//1.Validamos que el método invocado sea el correcto
 			if (!"TSReserve".equalsIgnoreCase(requestData.getMethod())) {
 				logger.info("TSReserve: orderNumber: {}. Method mismatch. Expected 'TSReserve'", requestData.getOrderNumber());
@@ -165,8 +180,13 @@ public class SchwarzControllerV1 {
 	            errorBadRdc.put("Message", "Invalid or missing recipientRDC");	//Allowed values: 1000, 1200, 3000, 4000, 6000
 	            return new ResponseEntity<>(errorBadRdc, HttpStatus.BAD_REQUEST);
 	        }
+	        //2B.Validamos pertenencia del pedido al almacén, que no tenga reserva previa y recuperamos ocorky
+	        ValidacionPreviaUtils validacion = validarPedidoYRecuperarOcorky("TSReserve", numOrden, codigoAlmacen);
+	        if (validacion.hasError()) {
+	            return validacion.errorResponse;
+	        }
+	        long ocorky = validacion.ocorky;
 	        
-	        String numOrden = requestData.getOrderNumber();
 	        String fechaEntrega = requestData.getRequestedDeliveryDate();
 	        
 	        //3.Validamos formato y existencia real de la fecha (YYYY-MM-DD)
@@ -189,48 +209,59 @@ public class SchwarzControllerV1 {
 			}
 			
 			//TODO METER LA CONDICION REAL DE INTERNO/EXTERNO
-			if("INTER".equals(requestData.getRecipientCountry())){
-				//A.Si es una reserva INTERNA devolvemos el ID de la reserva (suusky) que previamente y de forma interna se dió de alta.
-				Long idReserva = internalSlotService.buscarSlotReserva(codigoAlmacen, numOrden, fechaEntrega);
-	        	
-	        	//5A.Si no encuentra nada, disparamos el JSON de error controlado
-		        if (idReserva == null || idReserva <= 0) {
-		        	logger.info("TSReserve: orderNumber: {}. Cannot reserve this timeslot. Already taken or invalid.", requestData.getOrderNumber());
-		            Map<String, Object> errorNoSlots = new LinkedHashMap<>();
-		            errorNoSlots.put("Result", 30);
-		            errorNoSlots.put("Information", "Error");
-		            errorNoSlots.put("Message", "Cannot reserve this timeslot. Already taken or invalid.");
-		            return new ResponseEntity<>(errorNoSlots, HttpStatus.OK);
-		        }
-		        //6A.Si todo va bien, montamos DTO de éxito (Código de éxito "OK = 10")
-		        TSReserveResponseDTO response = new TSReserveResponseDTO();
-		        response.setResult(10);
-		        response.setOrderNumber(numOrden);
-		        response.setReservationId(idReserva);
-		        
-		        return new ResponseEntity<>(response, HttpStatus.OK);
-	        } else {
-	        	//B.Si es una reserva EXTERNA, como no estará previamente dada de alta, se retornan la lista de slots libres.
-	        	List<SlotReserExternDTO> listaSlots = externalSlotService.buscarDetalleSlotsPorFecha(codigoAlmacen, fechaEntrega);
-	        	
-	        	//5B.Si no encuentra nada, disparamos el JSON de error controlado
-		        if (listaSlots == null || listaSlots.isEmpty()) {
-		        	logger.info("TSReserve: orderNumber: {}. Cannot reserve any timeslot. Already taken or invalid.", requestData.getOrderNumber());
-		            Map<String, Object> errorNoSlots = new LinkedHashMap<>();
-		            errorNoSlots.put("Result", 30);
-		            errorNoSlots.put("Information", "Error");
-		            errorNoSlots.put("Message", "Cannot reserve any timeslot. Already taken or invalid.");
-		            return new ResponseEntity<>(errorNoSlots, HttpStatus.OK);
-		        }
-		        //6B.Si todo va bien, montamos DTO de éxito (Código de éxito "OK = 10")
-		        TSReserveExternalResponseDTO response = new TSReserveExternalResponseDTO();
-		        response.setResult(10);
-		        response.setOrderNumber(numOrden);
-		        response.setAvailableSlots(listaSlots);
-		        
-		        return new ResponseEntity<>(response, HttpStatus.OK);
-	        }
+//			if("INTER".equals(requestData.getRecipientCountry())){
+//				//A.Si es una reserva INTERNA devolvemos el ID de la reserva (suusky) que previamente y de forma interna se dió de alta.
+//				Long idReserva = internalSlotService.buscarSlotReserva(codigoAlmacen, numOrden, fechaEntrega);
+//	        	
+//	        	//5A.Si no encuentra nada, disparamos el JSON de error controlado
+//		        if (idReserva == null || idReserva <= 0) {
+//		        	logger.info("TSReserve: orderNumber: {}. Cannot reserve this timeslot. Already taken or invalid.", requestData.getOrderNumber());
+//		            Map<String, Object> errorNoSlots = new LinkedHashMap<>();
+//		            errorNoSlots.put("Result", 30);
+//		            errorNoSlots.put("Information", "Error");
+//		            errorNoSlots.put("Message", "Cannot reserve this timeslot. Already taken or invalid.");
+//		            return new ResponseEntity<>(errorNoSlots, HttpStatus.OK);
+//		        }
+//		        //6A.Si todo va bien, montamos DTO de éxito (Código de éxito "OK = 10")
+//		        TSReserveResponseDTO response = new TSReserveResponseDTO();
+//		        response.setResult(10);
+//		        response.setOrderNumber(numOrden);
+//		        response.setReservationId(idReserva);
+//		        
+//		        return new ResponseEntity<>(response, HttpStatus.OK);
+//	        } else {
+				String horaEntrega = requestData.getRequestedDeliveryTime();
+				Integer togId = requestData.getTogId();
+
+				Long reservationId = externalSlotService.reservarSlotExterno(codigoAlmacen, numOrden, fechaEntrega, horaEntrega, togId, ocorky);
+
+				//5B. Si no encuentra semana o el slot ya estaba cogido, disparamos el JSON de error controlado
+				if (reservationId == null) {
+				    logger.info("TSReserve: orderNumber: {}. Cannot reserve any timeslot. Already taken or invalid.", numOrden);
+				    Map<String, Object> errorNoSlots = new LinkedHashMap<>();
+				    errorNoSlots.put("Result", 30);
+				    errorNoSlots.put("Information", "Error");
+				    errorNoSlots.put("Message", "Cannot reserve any timeslot. Already taken or invalid.");
+				    return new ResponseEntity<>(errorNoSlots, HttpStatus.OK);
+				}
+	
+				//6B. Si todo va bien, montamos DTO de éxito (Código de éxito "OK = 10")
+				TSReserveExternalResponseDTO response = new TSReserveExternalResponseDTO();
+				response.setResult(10);
+				response.setOrderNumber(numOrden);
+				response.setReservationId(reservationId);
+	
+				return new ResponseEntity<>(response, HttpStatus.OK);
+//	        }
 			
+		} catch (SlotNoDisponibleException e) {
+	        //5B. Error controlado cuando no hay semana-almacen, el slot ya está cogido o es inválido
+	        logger.info("TSReserve: orderNumber: {}. Cannot reserve any timeslot. Reason: {}", requestData.getOrderNumber(), e.getMessage());
+	        Map<String, Object> errorNoSlots = new LinkedHashMap<>();
+	        errorNoSlots.put("Result", 30);
+	        errorNoSlots.put("Information", "Error");
+	        errorNoSlots.put("Message", "Cannot reserve any timeslot. Already taken or invalid.");
+	        return new ResponseEntity<>(errorNoSlots, HttpStatus.OK);
 	    } catch (Exception e) {
 	    	logger.error("TSReserve: Internal Server Error 500: ", e);
 			Map<String, Object> errorCritico = new LinkedHashMap<>();
@@ -311,14 +342,14 @@ public class SchwarzControllerV1 {
 	        }
 	        
 	        TSBookResponseDTO resultadoBook = null;
-			//TODO METER LA CONDICION REAL DE INTERNO/EXTERNO
-			if("INTER".equals(requestData.getRecipientCountry())){
-				//A.El servicio buscará el slot correspondiente a ese codigoAlmacen, numOrden, fecha e idReserva'.
-				resultadoBook = internalSlotService.confirmarReservaSlotInterna(requestData);
-			} else {
+//			//TODO METER LA CONDICION REAL DE INTERNO/EXTERNO
+//			if("INTER".equals(requestData.getRecipientCountry())){
+//				//A.El servicio buscará el slot correspondiente a ese codigoAlmacen, numOrden, fecha e idReserva'.
+//				resultadoBook = internalSlotService.confirmarReservaSlotInterna(requestData);
+//			} else {
 				//B.Lo registramos/actualizamos en nuestra BD. Y devolvemos el objetoDTO con los datos de confirmación.
 				resultadoBook = externalSlotService.confirmarReservaSlotExterna(requestData);
-			}
+//			}
 			//Si lo encuentra devolvemos un objetoDTO con los datos de confirmación.
 			//8.Si no se puede confirmar, disparamos el JSON de error controlado
 	        if (resultadoBook == null) {
@@ -409,9 +440,57 @@ public class SchwarzControllerV1 {
 	        errorCritico.put("Message", e.toString());
 	        return new ResponseEntity<>(errorCritico, HttpStatus.INTERNAL_SERVER_ERROR);
 	    }
-	}	
+	}
 
 	public ResponseEntity<String> handleException(SchwarzProcesoException ex) {
 		return new ResponseEntity<String>(ex.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
 	}
+	
+	
+	private ValidacionPreviaUtils validarPedidoYRecuperarOcorky(String endpointName, String orderNumber, String rdcSolicitado) 
+	        throws ExternalSlotsServiceException {
+	    
+	    //0.Validar que venga orderNumber
+	    if (orderNumber == null || orderNumber.trim().isEmpty()) {
+	        logger.info("{}: Missing orderNumber", endpointName);
+	        return new ValidacionPreviaUtils(construirError30("Missing orderNumber"));
+	    }
+
+	    Map<String, Object> datosPedido = externalSlotService.obtenerDatosValidacionPedido(orderNumber.trim());
+
+	    //1.Validar que el orderNumber exista en LDORCA
+	    if (datosPedido == null) {
+	        logger.info("{}: orderNumber: {}. Order not found in LDORCA", endpointName, orderNumber);
+	        return new ValidacionPreviaUtils(construirError30("OrderNumber not found"));
+	    }
+
+	    //2.Validar que el orderNumber pertenezca al almacén (recipientRDC) indicado
+	    String almacenReal = (String) datosPedido.get("almacenReal");
+	    if (!rdcSolicitado.equals(almacenReal)) {
+	        logger.info("{}: orderNumber: {}. Warehouse mismatch. Expected '{}', received '{}'", 
+	                endpointName, orderNumber, almacenReal, rdcSolicitado);
+	        return new ValidacionPreviaUtils(construirError30("OrderNumber does not belong to the specified recipientRDC"));
+	    }
+
+	    //3.Validar que no esté reservado previamente (ningún doorky = ocorky en LDDESE)
+	    int reservasPrevias = (Integer) datosPedido.get("reservasPrevias");
+	    if (reservasPrevias > 0) {
+	        logger.info("{}: orderNumber: {}. Order already has a reservation (ocorky={})", 
+	                endpointName, orderNumber, datosPedido.get("ocorky"));
+	        return new ValidacionPreviaUtils(construirError30("Order already has a timeslot reserved"));
+	    }
+
+	    //Todo OK: devolvemos el ocorky
+	    return new ValidacionPreviaUtils((Long) datosPedido.get("ocorky"));
+	}
+
+	//Helper opcional para no repetir el mapa de Result 30
+	private ResponseEntity<Object> construirError30(String mensaje) {
+	    Map<String, Object> error = new LinkedHashMap<>();
+	    error.put("Result", 30);
+	    error.put("Information", "Error");
+	    error.put("Message", mensaje);
+	    return new ResponseEntity<>(error, HttpStatus.OK);
+	}
+	
 }

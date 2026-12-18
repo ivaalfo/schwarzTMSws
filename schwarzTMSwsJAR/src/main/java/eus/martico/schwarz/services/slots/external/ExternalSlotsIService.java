@@ -1,8 +1,8 @@
 package eus.martico.schwarz.services.slots.external;
 
 import java.util.List;
+import java.util.Map;
 
-import eus.martico.schwarz.model.dto.SlotReserExternDTO;
 import eus.martico.schwarz.model.dto.SlotReqExternDTO;
 import eus.martico.schwarz.model.dto.TSBookDTO;
 import eus.martico.schwarz.model.dto.TSBookResponseDTO;
@@ -15,27 +15,54 @@ import eus.martico.schwarz.model.dto.TSBookResponseDTO;
  *
  */
 public interface ExternalSlotsIService {
+	
+	
+	/**
+	 * @param _rdc
+	 * @param _orderNumber
+	 * 
+	 * @return boolean
+	 * @throws ExternalSlotsServiceException
+	 */
+	boolean existenDestinosDisponibles(String _rdc, String _orderNumber) throws ExternalSlotsServiceException;
+	
+	
+	/**
+	 * @param _orderNumber
+	 * 
+	 * @return
+	 * @throws ExternalSlotsServiceException
+	 */
+	Map<String, Object> obtenerDatosValidacionPedido(String _orderNumber) 
+			throws ExternalSlotsServiceException;
+
 
 	/**
+	 * @param _codigoAlmacen
 	 * @param _fechaDesde
 	 * @param _fechaHasta
-	 * @param deliveryDateTo 
 	 * 
 	 * @return List<SlotDTO>
 	 * @throws ExternalSlotsServiceException
 	 */
-	List<SlotReqExternDTO> buscarTodosSlotsLibres(String _fechaDesde, String _fechaHasta)
+	List<SlotReqExternDTO> buscarTodosSlotsLibres(String _codigoAlmacen, String _fechaDesde, String _fechaHasta)
 			throws ExternalSlotsServiceException;
 
 	/**
-	 * @param _rdc
-	 * @param _fechaEntrega
 	 * 
-	 * @return List<SlotDetailDTO>
+	 * @param _rdc
+	 * @param _orderNumber
+	 * @param _deliveryDate
+	 * @param _deliveryTime
+	 * @param _togId
+	 * @param _ocorky
+	 * 
+	 * @return Long reservationId
 	 * @throws ExternalSlotsServiceException
+	 * @throws SlotNoDisponibleException 
 	 */
-	List<SlotReserExternDTO> buscarDetalleSlotsPorFecha(String _rdc, String _fechaEntrega)
-			throws ExternalSlotsServiceException;
+	Long reservarSlotExterno(String _rdc, String _orderNumber, String _deliveryDate, String _deliveryTime, int _togId,
+			long _ocorky) throws ExternalSlotsServiceException, SlotNoDisponibleException;
 
 	/**
 	 * @param _requestData

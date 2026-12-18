@@ -13,15 +13,16 @@ public class DAOException extends SQLException implements IMyException {
 	
 	private static final long serialVersionUID = 7689919380968929453L;
 
+	//Proteger contra arrays vacíos (length == 0) además de null:
 	private static final String[] SQLERRMSG_CLAVEDUPLICADA_A = tmsWsConfig.getStringArray(tmsConstantes.PROPERTY_KEY_CLAVE_DUPLICADA_STRINGS);
-	public static final String SQLERRCODE_CLAVEDUPLICADA = (SQLERRMSG_CLAVEDUPLICADA_A == null ? null : SQLERRMSG_CLAVEDUPLICADA_A[0]);
-	
-	private static final String[] SQLERRMSG_DATA_TRUNCATION_A = tmsWsConfig.getStringArray(tmsConstantes.PROPERTY_KEY_DATA_TRUNCATION_STRINGS);
-	public static final String SQLERRMSG_DATA_TRUNCATION = (SQLERRMSG_DATA_TRUNCATION_A == null ? null : SQLERRMSG_DATA_TRUNCATION_A[0]);
-	
-	private static final String[] SQLERRMSG_VIOLATES_FOREIGN_KEY_A = tmsWsConfig.getStringArray(tmsConstantes.PROPERTY_KEY_VIOLATES_FOREIGN_KEY);
-	public static final String SQLERRCODE_VIOLATES_FOREIGN_KEY = (SQLERRMSG_VIOLATES_FOREIGN_KEY_A == null ? null : SQLERRMSG_VIOLATES_FOREIGN_KEY_A[0]); 
+	public static final String SQLERRCODE_CLAVEDUPLICADA = (SQLERRMSG_CLAVEDUPLICADA_A == null || SQLERRMSG_CLAVEDUPLICADA_A.length == 0 ? null : SQLERRMSG_CLAVEDUPLICADA_A[0]);
 
+	private static final String[] SQLERRMSG_DATA_TRUNCATION_A = tmsWsConfig.getStringArray(tmsConstantes.PROPERTY_KEY_DATA_TRUNCATION_STRINGS);
+	public static final String SQLERRMSG_DATA_TRUNCATION = (SQLERRMSG_DATA_TRUNCATION_A == null || SQLERRMSG_DATA_TRUNCATION_A.length == 0 ? null : SQLERRMSG_DATA_TRUNCATION_A[0]);
+
+	private static final String[] SQLERRMSG_VIOLATES_FOREIGN_KEY_A = tmsWsConfig.getStringArray(tmsConstantes.PROPERTY_KEY_VIOLATES_FOREIGN_KEY);
+	public static final String SQLERRCODE_VIOLATES_FOREIGN_KEY = (SQLERRMSG_VIOLATES_FOREIGN_KEY_A == null || SQLERRMSG_VIOLATES_FOREIGN_KEY_A.length == 0 ? null : SQLERRMSG_VIOLATES_FOREIGN_KEY_A[0]);
+	
 	public static final String SQLERRCODE_GET_DAO = "SQL00000";
 	public static final String SQLERRCODE_GETNOTARIO_DAO = "SQL00001";
 	
@@ -41,12 +42,12 @@ public class DAOException extends SQLException implements IMyException {
 //	}
 	
 	public DAOException(String _msgError) {
-		super();
+		super(_msgError);
 		msgError = _msgError;
 	}
 	
 	public DAOException(String _codigoError, String _msgError) {
-		super();
+		super(_msgError);
 		codigoError = _codigoError;
 		msgError = _msgError;
 		if (this.isClaveDuplicada()) {
@@ -54,6 +55,11 @@ public class DAOException extends SQLException implements IMyException {
 		} else if (this.isViolatesForeignKey()) {
 			codigoError = SQLERRCODE_VIOLATES_FOREIGN_KEY;
 		}
+	}
+	
+	public DAOException(String _msgError, Exception _ex) {
+	    super(_msgError, _ex);
+	    this.msgError = _msgError;
 	}
 	
 	public DAOException(Exception _ex) {

@@ -15,6 +15,7 @@ public class TSRequestResponseDTO {
 	
     private String orderNumber;
     private String recipientCountry;
+    private String recipientRDC;
     private List<?> availableSlots;
 	
 
@@ -30,6 +31,12 @@ public class TSRequestResponseDTO {
 	}
 	public void setRecipientCountry(String recipientCountry) {
 		this.recipientCountry = recipientCountry;
+	}
+    public String getRecipientRDC() {
+		return recipientRDC;
+	}
+	public void setRecipientRDC(String recipientRDC) {
+		this.recipientRDC = recipientRDC;
 	}
 	public List<?> getAvailableSlots() {
 		return availableSlots;

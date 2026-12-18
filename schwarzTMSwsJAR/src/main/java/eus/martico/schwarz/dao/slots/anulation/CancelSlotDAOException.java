@@ -9,8 +9,10 @@ import eus.martico.schwarz.dao.DAOException;
  * @see https://www.martico.es/
  *
  */
-@SuppressWarnings("serial")
+//@SuppressWarnings("serial")
 public class CancelSlotDAOException extends DAOException {
+	
+	private static final long serialVersionUID = 1L;
 
 	public CancelSlotDAOException(DAOException daoException) {
 		super(daoException);
@@ -23,4 +25,9 @@ public class CancelSlotDAOException extends DAOException {
 	public CancelSlotDAOException(String codigoErr, String message) {
 		super(codigoErr, message);
 	}
+	
+	public CancelSlotDAOException(String _msgError, Exception _ex) {
+		super(_msgError, _ex);
+	}
+	
 }

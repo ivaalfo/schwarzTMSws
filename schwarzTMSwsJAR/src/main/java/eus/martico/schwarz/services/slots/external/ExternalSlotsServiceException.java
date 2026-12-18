@@ -10,9 +10,11 @@ import eus.martico.schwarz.services.MyServiceException;
  * @see https://www.martico.es/
  *
  */
-//@SuppressWarnings("serial")
 public class ExternalSlotsServiceException extends MyServiceException {
 	
+	/**
+	 * 
+	 */
 	private static final long serialVersionUID = 1L;
 
 	public ExternalSlotsServiceException(String _msgError) {

@@ -23,14 +23,13 @@ public class BookingSlotsDAOException extends DAOException {
 		super(_msgError);
 	}
 	
-	public BookingSlotsDAOException(String _string, Exception _ex) {
-		super(_ex);
+	public BookingSlotsDAOException(String _msgError, Exception _ex) {
+		super(_msgError, _ex);
 	}
 	
 	public BookingSlotsDAOException(String _codigoError, String _msgError) {
 		super(_codigoError, _msgError);
 	}
-
 	
 }
 

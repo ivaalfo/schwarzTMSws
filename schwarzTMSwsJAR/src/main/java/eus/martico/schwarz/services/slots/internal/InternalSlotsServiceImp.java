@@ -58,26 +58,25 @@ public class InternalSlotsServiceImp implements InternalSlotsIService {
 	@Override
 	@Transactional(readOnly = true)
 	public TSBookResponseDTO confirmarReservaSlotInterna(TSBookDTO _requestData) 
-			throws InternalSlotsServiceException {
-		try {
-			String rdc = _requestData.getRecipientRDC();
-			String orderNo = _requestData.getOrderNumber();
-			String reqDeliveryDate = _requestData.getRequestedDeliveryDate();
-			Long reserveID = _requestData.getReservationId();
-			
-			//1.Comprobamos si el slot existe y si es válido para confirmar
-			TSBookResponseDTO datosReserva = bookingSlotsDAO.getSlotBookInfo(rdc, orderNo, reqDeliveryDate, reserveID);
-            
-			//Si no existe o ya estaba cogido
+	        throws InternalSlotsServiceException {
+	    try {
+	        String rdc = _requestData.getRecipientRDC();
+	        String orderNo = _requestData.getOrderNumber();
+	        Long reserveID = _requestData.getReservationId();
+	        
+	        // 1. Recuperamos los datos de la reserva usando la firma simplificada (sin reqDeliveryDate)
+	        TSBookResponseDTO datosReserva = bookingSlotsDAO.getSlotBookInfo(rdc, orderNo, reserveID);
+	        
+	        // 2. Si no existe o no es válido
 	        if (datosReserva == null) {
 	            return null;
 	        }
 	        
 	        return datosReserva;
-            
-        } catch (BookingSlotsDAOException e) {
-            throw new InternalSlotsServiceException(e.getMessage(), e);
-        }
+	        
+	    } catch (BookingSlotsDAOException e) {
+	        throw new InternalSlotsServiceException(e.getMessage(), e);
+	    }
 	}
 	
 	

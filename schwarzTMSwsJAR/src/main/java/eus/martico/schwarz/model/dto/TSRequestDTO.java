@@ -21,7 +21,7 @@ public class TSRequestDTO {
 	
 	private int mainTogId;
 	private int togId;
-	private String transporterName;
+	//private String transporterName;
 	
 	private int palletCountEP;
 
@@ -75,12 +75,12 @@ public class TSRequestDTO {
 	public void setTogId(Integer togId) {
 		this.togId = togId;
 	}
-	public String getTransporterName() {
-		return transporterName;
-	}
-	public void setTransporterName(String transporterName) {
-		this.transporterName = transporterName;
-	}
+//	public String getTransporterName() {
+//		return transporterName;
+//	}
+//	public void setTransporterName(String transporterName) {
+//		this.transporterName = transporterName;
+//	}
 	public Integer getPalletCountEP() {
 		return palletCountEP;
 	}

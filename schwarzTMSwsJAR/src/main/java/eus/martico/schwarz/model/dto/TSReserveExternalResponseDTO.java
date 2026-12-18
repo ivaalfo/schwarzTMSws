@@ -1,7 +1,5 @@
 package eus.martico.schwarz.model.dto;
 
-import java.util.List;
-
 /**
  * 
  * @author Martico S.L. :: ialfonso
@@ -13,7 +11,7 @@ public class TSReserveExternalResponseDTO {
 
 	private Integer result;
     private String orderNumber;
-    private List<SlotReserExternDTO> availableSlots;
+    private long reservationId;
 	
     //getters y setters
     public Integer getResult() {
@@ -28,11 +26,11 @@ public class TSReserveExternalResponseDTO {
 	public void setOrderNumber(String orderNumber) {
 		this.orderNumber = orderNumber;
 	}
-	public List<SlotReserExternDTO> getAvailableSlots() {
-		return availableSlots;
+	public Long getReservationId() {
+		return reservationId;
 	}
-	public void setAvailableSlots(List<SlotReserExternDTO> availableSlots) {
-		this.availableSlots = availableSlots;
+	public void setReservationId(Long reservationId) {
+		this.reservationId = reservationId;
 	}
-    
+	
 }

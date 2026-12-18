@@ -21,13 +21,13 @@ public class TSBookDTO {
 	private String requestedDeliveryTime;
 	
 	private int togId;
-	private List<TSBookLoadDTO> load; 	//Mapea el array JSON de la carga automáticamente
 	private String transporterName;
-	//TODO NEXT
-//	private String transporterNIF;
+	private String transporterNIF;
+	private List<TSBookLoadDTO> load; 	//Mapea el array JSON de la carga automáticamente
 	
 	private long reservationId;
-	private String licensePlate;
+	private String licenseTruckPlate;
+	private String licenseTrailerPlate;
 	
 	private boolean tsStatusUpdate;
 	private boolean goodsIn;
@@ -82,17 +82,23 @@ public class TSBookDTO {
 	public void setTogId(Integer togId) {
 		this.togId = togId;
 	}
-	public List<TSBookLoadDTO> getLoad() {
-		return load;
-	}
-	public void setLoad(List<TSBookLoadDTO> load) {
-		this.load = load;
-	}
 	public String getTransporterName() {
 		return transporterName;
 	}
 	public void setTransporterName(String transporterName) {
 		this.transporterName = transporterName;
+	}
+	public String getTransporterNIF() {
+		return transporterNIF;
+	}
+	public void setTransporterNIF(String transporterNIF) {
+		this.transporterNIF = transporterNIF;
+	}
+	public List<TSBookLoadDTO> getLoad() {
+		return load;
+	}
+	public void setLoad(List<TSBookLoadDTO> load) {
+		this.load = load;
 	}
 	public Long getReservationId() {
 		return reservationId;
@@ -100,11 +106,11 @@ public class TSBookDTO {
 	public void setReservationId(Long reservationId) {
 		this.reservationId = reservationId;
 	}
-	public String getLicensePlate() {
-		return licensePlate;
+	public String getLicenseTruckPlate() {
+		return licenseTruckPlate;
 	}
-	public void setLicensePlate(String licensePlate) {
-		this.licensePlate = licensePlate;
+	public void setLicenseTruckPlate(String licenseTruckPlate) {
+		this.licenseTruckPlate = licenseTruckPlate;
 	}
 	public boolean getTsStatusUpdate() {
 		return tsStatusUpdate;
@@ -148,12 +154,11 @@ public class TSBookDTO {
 	public void setUploadingTimeDCT(String uploadingTimeDCT) {
 		this.uploadingTimeDCT = uploadingTimeDCT;
 	}
-//	public String getTransporterNIF() {
-//		return transporterNIF;
-//	}
-//	public void setTransporterNIF(String transporterNIF) {
-//		this.transporterNIF = transporterNIF;
-//	}
-
+	public String getLicenseTrailerPlate() {
+		return licenseTrailerPlate;
+	}
+	public void setLicenseTrailerPlate(String licenseTrailerPlate) {
+		this.licenseTrailerPlate = licenseTrailerPlate;
+	}
 
 }

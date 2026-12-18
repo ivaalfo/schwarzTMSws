@@ -11,48 +11,46 @@ import eus.martico.schwarz.model.dto.TSBookResponseDTO;
  *
  */
 public interface BookingSlotsIDAO {
-	
-	/**
-	 * @param _rdc
-	 * @param _orderNum
-	 * @param _deliveryDate
-	 * @param _reserveId
-	 * 
-	 * @return TSBookResponseDTO
-	 * @throws BookingSlotsDAOException 
-	 */
-	TSBookResponseDTO getSlotBookInfo(String _rdc, String _orderNum, String _deliveryDate, Long _reserveId) 
-			throws BookingSlotsDAOException;
-	
+
 	/**
 	 * @param _rdc
 	 * @param _deliveryDate
 	 * @param _reserveId
 	 * 
-	 * @return boolean
+	 * @return suorky
 	 * @throws BookingSlotsDAOException
 	 */
-	boolean isExternalBookingSlotFree(String _rdc, String _deliveryDate, Long _reserveId) throws BookingSlotsDAOException;
-
+	Long getReservedSuorky(String _rdc, String _deliveryDate, Long _reserveId) throws BookingSlotsDAOException;
 
 	/**
 	 * @param _requestData
+	 * @param _suorky
 	 * @throws BookingSlotsDAOException
 	 */
-	void updateLdorca(TSBookDTO _requestData) throws BookingSlotsDAOException;
+	void updateLdorca(TSBookDTO _requestData, Long _suorky) throws BookingSlotsDAOException;
 
-	
 	/**
 	 * @param _requestData
+	 * @param _suorky
 	 * @throws BookingSlotsDAOException
 	 */
-	void updateLddese(TSBookDTO _requestData) throws BookingSlotsDAOException;
+	void updateLddese(TSBookDTO _requestData, Long _suorky) throws BookingSlotsDAOException;
 
-	
 	/**
 	 * @param _requestData
 	 * @throws BookingSlotsDAOException
 	 */
 	void updateLdseus(TSBookDTO _requestData) throws BookingSlotsDAOException;
+
+	/**
+	 * @param _rdc
+	 * @param _orderNum
+	 * @param _reserveId
+	 * 
+	 * @return TSBookResponseDTO
+	 * @throws BookingSlotsDAOException
+	 */
+	TSBookResponseDTO getSlotBookInfo(String _rdc, String _orderNum, Long _reserveId) throws BookingSlotsDAOException;
+	
 	
 }
